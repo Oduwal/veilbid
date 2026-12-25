@@ -1,0 +1,32 @@
+{
+  "name": "veilbid-contracts",
+  "version": "0.1.0",
+  "description": "VeilBid confidential sealed-bid RFQ & ERC-7984 settlement contracts on BNB Smart Chain (Zama FHEVM)",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "compile": "hardhat build --config hardhat.config.js",
+    "test": "hardhat test --config hardhat.config.js",
+    "build:ts": "tsc --project tsconfig.json --noEmit",
+    "deploy:bscTestnet": "hardhat ignition deploy --config hardhat.config.js --network bscTestnet ignition/modules/VeilBid.ts"
+  },
+  "dependencies": {
+    "@fhevm/solidity": "^0.14.9",
+    "encrypted-types": "^0.0.4"
+  },
+  "devDependencies": {
+    "@fhevm/hardhat-plugin-v3": "^0.14.1",
+    "@fhevm/sdk": "^0.14.9",
+    "@nomicfoundation/hardhat-ignition": "^3.1.9",
+    "@nomicfoundation/hardhat-toolbox-viem": "^5.0.7",
+    "@types/node": "^22.20.5",
+    "dotenv": "^16.4.7",
+    "hardhat": "^3.20.0",
+    "typescript": "^6.0.3",
+    "viem": "2.55.19"
+  },
+  "overrides": {
+    "ws@>=8.0.0 <8.23.0": "^8.23.0"
+  }
+}
