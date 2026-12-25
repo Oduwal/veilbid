@@ -42,6 +42,13 @@ flowchart LR
 - **Smart Contracts (`contracts/`):** Solidity `0.8.27`, Zama `@fhevm/solidity` (`ZamaMultiChainConfig`), `ERC-7984` confidential stablecoin (`cUSDCMock` on BSC Testnet: `0xbD875FBC6048461f703691793049Da082CeF9e78`), Hardhat v3 + Viem + `@fhevm/hardhat-plugin-v3`.
 - **Frontend (`web/`):** Next.js (App Router, TypeScript, Tailwind CSS), `viem`, `@zama-fhe/sdk`, and **Nym Mixnet** (`@nymproject/sdk` / `mix-fetch` custom RPC transport + live 4-part Routing Report).
 
+## Live Links & Artifacts
+
+- **Live App (GitHub Pages):** https://oduwal.github.io/veilbid
+- **Nym 4-Part Routing Report:** [NYM_ROUTING_REPORT.md](NYM_ROUTING_REPORT.md)
+- **Smart Contract (`VeilBid.sol`):** [contracts/contracts/VeilBid.sol](contracts/contracts/VeilBid.sol)
+- **Automated FHE Test Suite (3/3 passing):** [contracts/test/VeilBid.ts](contracts/test/VeilBid.ts)
+
 ## Local Development
 
 ```bash
@@ -55,6 +62,11 @@ npm test
 
 # 3. Deploy VeilBid to BNB Smart Chain Testnet (Chain ID 97)
 npm run deploy:bscTestnet
+
+# 4. Run frontend locally
+cd ../web
+npm install
+npm run dev
 ```
 
 ## License

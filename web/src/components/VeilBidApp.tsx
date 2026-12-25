@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPublicClient, http } from 'viem';
+import { bscTestnet } from 'viem/chains';
 import {
   Shield,
   Lock,
@@ -18,10 +20,12 @@ import {
   Layers,
   Wallet,
   RefreshCw,
+  Download,
 } from 'lucide-react';
 import {
   BSC_TESTNET_CHAIN_ID,
   BSC_TESTNET_RPC_URL,
+  VEILBID_ABI,
   VEILBID_CONTRACT_ADDRESS,
   ZAMA_BSC_TESTNET_ADDRESSES,
   bscScanAddressUrl,
@@ -107,6 +111,81 @@ export default function VeilBidApp() {
   const [benchmarks, setBenchmarks] = useState<LatencyMeasurement[]>([]);
   const [benchLoading, setBenchLoading] = useState(false);
   const [bypassAlert, setBypassAlert] = useState<string | null>(null);
+
+  // Live BSC Testnet Chain ID 97 telemetry
+  const [liveBlock, setLiveBlock] = useState<string | null>(null);
+  const [cusdcVerifiedLive, setCusdcVerifiedLive] = useState<boolean>(false);
+  const [liveRfqCount, setLiveRfqCount] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadChainTelemetry() {
+      try {
+        const client = createPublicClient({
+          chain: bscTestnet,
+          transport: http(BSC_TESTNET_RPC_URL),
+        });
+        const [bn, code] = await Promise.all([
+          client.getBlockNumber(),
+          client.getCode({ address: ZAMA_BSC_TESTNET_ADDRESSES.cUSDCMock }),
+        ]);
+        if (cancelled) return;
+        setLiveBlock(bn.toString());
+        setCusdcVerifiedLive(Boolean(code && code !== '0x'));
+        if (VEILBID_CONTRACT_ADDRESS) {
+          const count = await client.readContract({
+            address: VEILBID_CONTRACT_ADDRESS,
+            abi: VEILBID_ABI,
+            functionName: 'nextRfqId',
+          });
+          if (!cancelled) setLiveRfqCount(count.toString());
+        }
+      } catch {
+        // Keep UI resilient if public RPC rate-limits
+      }
+    }
+    void loadChainTelemetry();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function handleDownloadRoutingReport() {
+    const lines = [
+      '# VeilBid Live Nym Mixnet Routing Report',
+      `Generated: ${new Date().toISOString()}`,
+      `Fail-Closed Lock: ${failClosedEnabled ? 'ENABLED' : 'DISABLED'}`,
+      '',
+      '## 1. Outbound Flow Policy',
+      ...VEILBID_FLOW_POLICIES.map(
+        (p) => `- [${p.mode.toUpperCase()}] ${p.flow} -> ${p.endpoint} (${p.justification})`,
+      ),
+      '',
+      '## 2. Source-IP Echo Comparison',
+      ipResult
+        ? `- Direct IP: ${ipResult.clearnetIp ?? 'N/A'}\n- Mixnet IP: ${ipResult.mixnetIp ?? 'Fail-Closed Guarded'}\n- Note: ${ipResult.note}`
+        : '- Not yet run in this session (click "Run Live IP Comparison" first).',
+      '',
+      '## 3. Bypass Guard Status',
+      bypassAlert ? `- Last test result: ${bypassAlert}` : '- Fail-closed guard active.',
+      '',
+      '## 4. 3-Flow Latency Benchmark',
+      ...(benchmarks.length > 0
+        ? benchmarks.map(
+            (b) =>
+              `- ${b.flowName}: Direct=${b.clearnetMs ?? 'ERR'}ms | Mixnet=${b.mixnetMs ?? 'Guarded'}ms (${b.detail})`,
+          )
+        : ['- Not yet run in this session (click "Run 3-Flow Latency Test" first).']),
+      '',
+    ];
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'veilbid-nym-routing-report.md';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   const auditorGranted = stage >= 4;
   const settled = stage >= 3;
@@ -669,6 +748,13 @@ export default function VeilBidApp() {
                     <RefreshCw className={`h-3.5 w-3.5 ${benchLoading ? 'animate-spin' : ''}`} />
                     {benchLoading ? 'Measuring 3 Flows...' : 'Run 3-Flow Latency Test'}
                   </button>
+                  <button
+                    onClick={handleDownloadRoutingReport}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#32394c] bg-[#090b0f] px-3.5 py-2 text-xs font-medium text-[#98a2b3] transition hover:border-[#10b981] hover:text-[#f3f5f8]"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Export Report (.md)
+                  </button>
                 </div>
               </div>
             </section>
@@ -821,9 +907,26 @@ export default function VeilBidApp() {
         {activeTab === 'architecture' && (
           <div className="space-y-6">
             <section className="rounded-xl border border-[#232836] bg-[#11141b] p-6">
-              <div className="mb-4 flex items-center gap-2 text-xs font-mono text-[#f0b90b]">
-                <Layers className="h-4 w-4" />
-                <span>BSC TESTNET (CHAIN ID 97) · VERIFIED PROTOCOL STACK</span>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#f0b90b]">
+                <div className="flex items-center gap-2">
+                  <Layers className="h-4 w-4" />
+                  <span>BSC TESTNET (CHAIN ID 97) · VERIFIED PROTOCOL STACK</span>
+                </div>
+                <div className="flex items-center gap-3 text-[11px]">
+                  <span className="rounded border border-[#232836] bg-[#090b0f] px-2 py-0.5 text-[#10b981]">
+                    {liveBlock ? `Live Block #${liveBlock}` : 'Syncing BSC Testnet...'}
+                  </span>
+                  {cusdcVerifiedLive && (
+                    <span className="rounded border border-[#10b981]/30 bg-[#10b981]/10 px-2 py-0.5 text-[#10b981]">
+                      cUSDCMock Bytecode Verified Live
+                    </span>
+                  )}
+                  {liveRfqCount !== null && (
+                    <span className="rounded border border-[#232836] bg-[#090b0f] px-2 py-0.5 text-[#f3f5f8]">
+                      Onchain RFQs: {liveRfqCount}
+                    </span>
+                  )}
+                </div>
               </div>
               <h1 className="text-2xl font-semibold tracking-tight">
                 Contract Addresses &amp; Cryptographic Guarantees

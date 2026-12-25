@@ -9,7 +9,8 @@
     "compile": "hardhat build --config hardhat.config.js",
     "test": "hardhat test --config hardhat.config.js",
     "build:ts": "tsc --project tsconfig.json --noEmit",
-    "deploy:bscTestnet": "hardhat ignition deploy --config hardhat.config.js --network bscTestnet ignition/modules/VeilBid.ts"
+    "deploy:bscTestnet": "node scripts/deploy-bsc-testnet.mjs",
+    "deploy:ignition": "hardhat ignition deploy --config hardhat.config.js --network bscTestnet ignition/modules/VeilBid.ts"
   },
   "dependencies": {
     "@fhevm/solidity": "^0.14.9",

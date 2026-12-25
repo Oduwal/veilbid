@@ -4,8 +4,10 @@ export const BSC_TESTNET_RPC_URL =
   process.env.NEXT_PUBLIC_BSC_TESTNET_RPC ||
   'https://data-seed-prebsc-1-s1.binance.org:8545/';
 
+export const DEFAULT_DEPLOYED_VEILBID_ADDRESS = '';
+
 export const VEILBID_CONTRACT_ADDRESS = (process.env.NEXT_PUBLIC_VEILBID_ADDRESS ||
-  '') as `0x${string}` | '';
+  DEFAULT_DEPLOYED_VEILBID_ADDRESS) as `0x${string}` | '';
 
 // Official Zama BSC Testnet (Chain ID 97) Confidential Token Addresses
 export const ZAMA_BSC_TESTNET_ADDRESSES = {
